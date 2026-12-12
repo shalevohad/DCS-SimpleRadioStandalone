@@ -58,6 +58,13 @@ public class AudioRecordingManager
 
     public IReadOnlyList<string> AvailableFormats { get; } = new List<string>() { "mp3", "opus" };
 
+    public bool IsRecording => !_stop && GlobalSettingsStore.Instance.GetClientSettingBool(GlobalSettingsKeys.RecordAudio);
+
+    public static bool IsLocalRecordingPermitted(bool recordAudio, bool allowRecording)
+    {
+        return recordAudio && allowRecording;
+    }
+
     public static AudioRecordingManager Instance
     {
         get
@@ -285,10 +292,11 @@ public class AudioRecordingManager
     public void AppendPlayerAudio(float[] transmission, int length, int radioId)
     {
         //only record if we need too
+        var recordAudio = GlobalSettingsStore.Instance.GetClientSettingBool(GlobalSettingsKeys.RecordAudio);
         var allowRecord = GlobalSettingsStore.Instance.GetClientSettingBool(GlobalSettingsKeys.AllowRecording);
         var allowIntercomRecord = GlobalSettingsStore.Instance.GetClientSettingBool(GlobalSettingsKeys.AllowIntercomRecording);
         if (!_stop
-            && GlobalSettingsStore.Instance.GetClientSettingBool(GlobalSettingsKeys.RecordAudio)
+            && IsLocalRecordingPermitted(recordAudio, allowRecord)
             && IsPlayerRecordingAllowed(radioId, allowRecord, allowIntercomRecord))
             _playerRawQueues[radioId]?.Write(transmission, 0, length);
     }
